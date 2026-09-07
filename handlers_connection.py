@@ -23,7 +23,7 @@ async def resolve_client(ctx, connection_id: str = "") -> PaperformClient:
     return PaperformClient(api_key=conn["api_key"], base_url=conn.get("base_url", ""))
 
 @chat.function("connect_paperform", "Connect Paperform account via API Access Token.", action_type="write", chain_callable=True, event="paperform-connector.connect_paperform", effects=["create:connection"], data_model=ConnectionRecord)
-async def connect_paperform(params: ConnectParams, ctx) -> ActionResult:
+async def connect_paperform(ctx, params: ConnectParams) -> ActionResult:
     client = PaperformClient(api_key=params.api_key, base_url=params.base_url)
     res = await client.verify_auth()
     if res.get("status") == "error":
@@ -36,13 +36,13 @@ async def connect_paperform(params: ConnectParams, ctx) -> ActionResult:
     return ActionResult.success(record, summary=f"Connected Paperform account '{record['label']}'.")
 
 @chat.function("list_connections", "List configured Paperform connections.", action_type="read", chain_callable=True, event="paperform-connector.list_connections", effects=["read:connections"], data_model=ConnectionList)
-async def list_connections(params: NoParams, ctx) -> ActionResult:
+async def list_connections(ctx, params: NoParams) -> ActionResult:
     connections = await ctx.store.get("connections", [])
     safe = [{"id": c["id"], "label": c["label"], "masked_key": c["masked_key"], "base_url": c.get("base_url", ""), "is_active": c.get("is_active", True)} for c in connections]
     return ActionResult.success({"connections": safe, "total": len(safe)}, summary="Connections listed.")
 
 @chat.function("disconnect_paperform", "Disconnect Paperform account and delete stored credentials.", action_type="destructive", chain_callable=True, event="paperform-connector.disconnect_paperform", effects=["delete:connection"], data_model=DeleteResult)
-async def disconnect_paperform(params: ConnectionIdParams, ctx) -> ActionResult:
+async def disconnect_paperform(ctx, params: ConnectionIdParams) -> ActionResult:
     connections = await ctx.store.get("connections", [])
     conns = [c for c in connections if c.get("id") != params.connection_id] if params.connection_id else []
     await ctx.store.set("connections", conns)
