@@ -7,7 +7,7 @@ from schemas import NoParams, ConnectParams, ConnectionIdParams, ConnectionRecor
 from paperform_client import PaperformClient
 
 async def resolve_client(ctx, connection_id: str = "") -> PaperformClient:
-    connections = await ctx.store.get("connections", [])
+    connections = (await ctx.store.get("connections", [])) or []
     if not connections:
         raise ValueError("No Paperform connection configured. Use connect_paperform first.")
     conn = None
@@ -28,7 +28,7 @@ async def connect_paperform(ctx, params: ConnectParams) -> ActionResult:
     res = await client.verify_auth()
     if res.get("status") == "error":
         return ActionResult.error(f"Failed to authenticate with Paperform: {res.get('error')}")
-    connections = await ctx.store.get("connections", [])
+    connections = (await ctx.store.get("connections", [])) or []
     masked = params.api_key[:6] + "..." if len(params.api_key) > 6 else "***"
     record = {"id": f"conn_{uuid.uuid4().hex[:8]}", "label": params.label or "Primary Paperform", "api_key": params.api_key, "masked_key": masked, "base_url": params.base_url, "is_active": True}
     connections.append(record)
@@ -37,13 +37,13 @@ async def connect_paperform(ctx, params: ConnectParams) -> ActionResult:
 
 @chat.function("list_connections", "List configured Paperform connections.", action_type="read", chain_callable=True, event="paperform-connector.list_connections", effects=["read:connections"], data_model=ConnectionList)
 async def list_connections(ctx, params: NoParams) -> ActionResult:
-    connections = await ctx.store.get("connections", [])
+    connections = (await ctx.store.get("connections", [])) or []
     safe = [{"id": c["id"], "label": c["label"], "masked_key": c["masked_key"], "base_url": c.get("base_url", ""), "is_active": c.get("is_active", True)} for c in connections]
     return ActionResult.success({"connections": safe, "total": len(safe)}, summary="Connections listed.")
 
 @chat.function("disconnect_paperform", "Disconnect Paperform account and delete stored credentials.", action_type="destructive", chain_callable=True, event="paperform-connector.disconnect_paperform", effects=["delete:connection"], data_model=DeleteResult)
 async def disconnect_paperform(ctx, params: ConnectionIdParams) -> ActionResult:
-    connections = await ctx.store.get("connections", [])
+    connections = (await ctx.store.get("connections", [])) or []
     conns = [c for c in connections if c.get("id") != params.connection_id] if params.connection_id else []
     await ctx.store.set("connections", conns)
     return ActionResult.success({"success": True, "message": "Disconnected Paperform account."}, summary="Paperform disconnected.")
