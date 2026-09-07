@@ -33,17 +33,17 @@ async def connect_paperform(params: ConnectParams, ctx) -> ActionResult:
     record = {"id": f"conn_{uuid.uuid4().hex[:8]}", "label": params.label or "Primary Paperform", "api_key": params.api_key, "masked_key": masked, "base_url": params.base_url, "is_active": True}
     connections.append(record)
     await ctx.store.set("connections", connections)
-    return ActionResult.ok(record, summary=f"Connected Paperform account '{record['label']}'.")
+    return ActionResult.success(record, summary=f"Connected Paperform account '{record['label']}'.")
 
 @chat.function("list_connections", "List configured Paperform connections.", action_type="read", chain_callable=True, event="paperform-connector.list_connections", effects=["read:connections"], data_model=ConnectionList)
 async def list_connections(params: NoParams, ctx) -> ActionResult:
     connections = await ctx.store.get("connections", [])
     safe = [{"id": c["id"], "label": c["label"], "masked_key": c["masked_key"], "base_url": c.get("base_url", ""), "is_active": c.get("is_active", True)} for c in connections]
-    return ActionResult.ok({"connections": safe, "total": len(safe)})
+    return ActionResult.success({"connections": safe, "total": len(safe)}, summary="Connections listed.")
 
 @chat.function("disconnect_paperform", "Disconnect Paperform account and delete stored credentials.", action_type="destructive", chain_callable=True, event="paperform-connector.disconnect_paperform", effects=["delete:connection"], data_model=DeleteResult)
 async def disconnect_paperform(params: ConnectionIdParams, ctx) -> ActionResult:
     connections = await ctx.store.get("connections", [])
     conns = [c for c in connections if c.get("id") != params.connection_id] if params.connection_id else []
     await ctx.store.set("connections", conns)
-    return ActionResult.ok({"success": True, "message": "Disconnected Paperform account."}, summary="Paperform disconnected.")
+    return ActionResult.success({"success": True, "message": "Disconnected Paperform account."}, summary="Paperform disconnected.")
