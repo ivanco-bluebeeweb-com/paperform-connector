@@ -1,6 +1,6 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.13.1",
+  "sdk_version": "6.21.0",
   "app_id": "paperform-connector",
   "version": "0.1.0",
   "name": "Paperform",
@@ -14,7 +14,7 @@
   "tools": [
     {
       "name": "connect_paperform",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Connect Paperform account via API Access Token.",
       "action_type": "write",
       "chain_callable": true,
       "effects": [
@@ -22,12 +22,63 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "label": {
+            "default": "",
+            "description": "Friendly connection label.",
+            "title": "Label",
+            "type": "string"
+          },
+          "api_key": {
+            "description": "Paperform API Access Token.",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "base_url": {
+            "default": "https://api.paperform.co/v1",
+            "description": "Paperform API base URL.",
+            "title": "Base Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "api_key"
+        ],
+        "title": "ConnectParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "masked_key": {
+            "title": "Masked Key",
+            "type": "string"
+          },
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "masked_key",
+          "base_url",
+          "is_active"
+        ],
+        "title": "ConnectionRecord",
+        "type": "object"
       },
       "event": "paperform-connector.connect_paperform",
       "background": false,
@@ -37,7 +88,7 @@
     },
     {
       "name": "list_connections",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List configured Paperform connections.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -45,12 +96,65 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {},
+        "title": "NoParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "ConnectionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "label": {
+                "title": "Label",
+                "type": "string"
+              },
+              "masked_key": {
+                "title": "Masked Key",
+                "type": "string"
+              },
+              "base_url": {
+                "title": "Base Url",
+                "type": "string"
+              },
+              "is_active": {
+                "title": "Is Active",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "masked_key",
+              "base_url",
+              "is_active"
+            ],
+            "title": "ConnectionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/$defs/ConnectionRecord"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connections",
+          "total"
+        ],
+        "title": "ConnectionList",
+        "type": "object"
       },
       "event": "paperform-connector.list_connections",
       "background": false,
@@ -60,7 +164,7 @@
     },
     {
       "name": "disconnect_paperform",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Disconnect Paperform account and delete stored credentials.",
       "action_type": "destructive",
       "chain_callable": true,
       "effects": [
@@ -68,12 +172,34 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "DeleteResult",
+        "type": "object"
       },
       "event": "paperform-connector.disconnect_paperform",
       "background": false,
@@ -83,7 +209,7 @@
     },
     {
       "name": "list_forms",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List forms in Paperform account.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -91,12 +217,98 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ListFormsParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "FormRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "slug": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Slug"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "submissions_count": {
+                "default": 0,
+                "title": "Submissions Count",
+                "type": "integer"
+              },
+              "raw": {
+                "additionalProperties": true,
+                "title": "Raw",
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "title": "FormRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "forms": {
+            "items": {
+              "$ref": "#/$defs/FormRecord"
+            },
+            "title": "Forms",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "forms",
+          "total"
+        ],
+        "title": "FormList",
+        "type": "object"
       },
       "event": "paperform-connector.list_forms",
       "background": false,
@@ -106,7 +318,7 @@
     },
     {
       "name": "get_form",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Get details of a specific Paperform form.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -114,12 +326,76 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "form_id": {
+            "description": "Paperform form ID or slug.",
+            "title": "Form Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form_id"
+        ],
+        "title": "GetFormParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Slug"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created At"
+          },
+          "submissions_count": {
+            "default": 0,
+            "title": "Submissions Count",
+            "type": "integer"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "title": "Raw",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "FormRecord",
+        "type": "object"
       },
       "event": "paperform-connector.get_form",
       "background": false,
@@ -129,7 +405,7 @@
     },
     {
       "name": "list_submissions",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "List submissions for a Paperform form.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -137,12 +413,89 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Optional connection ID.",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "form_id": {
+            "description": "Paperform form ID.",
+            "title": "Form Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "form_id"
+        ],
+        "title": "ListSubmissionsParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "$defs": {
+          "SubmissionRecord": {
+            "properties": {
+              "id": {
+                "title": "Id",
+                "type": "string"
+              },
+              "form_id": {
+                "title": "Form Id",
+                "type": "string"
+              },
+              "created_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Created At"
+              },
+              "data": {
+                "additionalProperties": true,
+                "title": "Data",
+                "type": "object"
+              }
+            },
+            "required": [
+              "id",
+              "form_id"
+            ],
+            "title": "SubmissionRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "submissions": {
+            "items": {
+              "$ref": "#/$defs/SubmissionRecord"
+            },
+            "title": "Submissions",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "submissions",
+          "total"
+        ],
+        "title": "SubmissionList",
+        "type": "object"
       },
       "event": "paperform-connector.list_submissions",
       "background": false,
@@ -152,7 +505,7 @@
     },
     {
       "name": "audit_survey_health",
-      "description": "Typed function declaration.\n\nThe platform reads ``chain_callable`` from the manifest to pick typed\ndispatch (direct ``app/func(args)`` call) vs. legacy ChatExtension\nLLM-router delegation. Defaults to ``True`` for ALL ``action_type``\nvalues since v4.2.10, so the platform can deterministically execute the\ntyped tool without giving the LLM a chance to summarise instead.\n\n``effects`` declares the *intended* side-effect surface\n(``[\"create:note\"]``, ``[\"delete:folder\"]``, …). **Reserved /\nadvisory:** the kernel does not currently consume it (no narrator /\naudit-ledger read today); it is retained as declared-intent metadata\nemitted into the manifest.\n\n``id_projection`` declares the Pydantic params field that carries the\nresolved target id when this tool runs as a downstream chain step.\nDefault empty — the platform falls back to a verb-prefix heuristic\n(``delete_note`` -> ``note_id``). Required for compound names where\nthe heuristic produces a wrong field (``delete_notes_from_folder``\nwould naively yield ``notes_from_folder_id`` instead of ``folder_id``).",
+      "description": "Audit Paperform forms and submission activity.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [
@@ -160,12 +513,46 @@
       ],
       "id_projection": "",
       "params_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "connection_id": {
+            "default": "",
+            "description": "Connection identifier.",
+            "title": "Connection Id",
+            "type": "string"
+          }
+        },
+        "title": "ConnectionIdParams",
+        "type": "object"
       },
       "return_schema": {
-        "type": "object",
-        "properties": {}
+        "properties": {
+          "total_forms": {
+            "title": "Total Forms",
+            "type": "integer"
+          },
+          "total_submissions": {
+            "title": "Total Submissions",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "insights": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Insights",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total_forms",
+          "total_submissions",
+          "status"
+        ],
+        "title": "AuditSurveyHealthResult",
+        "type": "object"
       },
       "event": "paperform-connector.audit_survey_health",
       "background": false,
@@ -191,7 +578,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     },
     {
       "panel_id": "__paperform_settings",
@@ -200,7 +589,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
   ],
   "pricing": {
